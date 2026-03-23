@@ -1,0 +1,8 @@
+.env
+node_modules/
+data/raw/
+data/processed/
+data/classified/
+data/interpretations/
+data/calendario/
+data/hashes.json

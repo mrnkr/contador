@@ -5,9 +5,10 @@ import { getNextDueDates, isDueSoon } from './parse_vencimientos.js';
 import type { NextDueDates } from './parse_vencimientos.js';
 import { scrape } from './scrape.js';
 import { scrapeCalendar } from './scrape_calendario.js';
+import { verify } from './verify.js';
 
 function shouldAlert(impact: Impact): boolean {
-  return impact.aplica === 'sí' || impact.confianza !== 'baja';
+  return impact.aplica === 'sí' && impact.confianza !== 'baja';
 }
 
 function formatDueDateAlerts(dates: NextDueDates): string[] {
@@ -60,7 +61,7 @@ Confianza:  ${impact.confianza}
 Qué cambia: ${impact.queCambia}
 Desde cuándo: ${impact.desdeCuando}
 Acción requerida: ${impact.accion}
-
+${impact.verdictChanged ? '(veredicto ajustado tras verificación adversarial)\n' : ''}
 Resumen: ${impact.resumen}
 
 Interpretación guardada en: ${impact.savedTo}
@@ -107,7 +108,10 @@ async function main(): Promise<void> {
   }
 
   console.log('\n--- PASO 3: Análisis de impacto ---');
-  const impacts = await analyze(relevant);
+  const analyzed = await analyze(relevant);
+
+  console.log('\n--- PASO 3b: Verificación adversarial ---');
+  const impacts = await verify(analyzed);
 
   console.log('\n--- PASO 4: Alertas ---');
   const impactAlerts = impacts.filter(shouldAlert);

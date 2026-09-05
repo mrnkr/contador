@@ -33,6 +33,8 @@ export interface Impact {
   url?: string;
   category?: string;
   savedTo?: string;
+  sourceFile?: string;
+  verdictChanged?: boolean;
 }
 
 function today(): string {
@@ -46,7 +48,8 @@ function buildAnalyzePrompt(
   const system = `Eres un experto en derecho tributario uruguayo (DGI y BPS).
 Analizas documentos fiscales para evaluar su impacto sobre un contribuyente específico.
 Debes ser preciso y conservador: solo indica que aplica si hay evidencia clara en el documento.
-Responde en español con el formato Markdown exacto indicado.`;
+Responde en español con el formato Markdown exacto indicado.
+No agregues ningún formato Markdown que no esté ya en la plantilla (nada de **negrita**, cursiva, etc.): el texto de cada campo debe ser plano.`;
 
   const user = `[PERFIL FISCAL]
 ${profile}
@@ -64,7 +67,7 @@ Analiza si este documento afecta al contribuyente del perfil fiscal. Responde co
 - Área: IVA / IRPF / BPS / N/A
 - Qué cambia: (descripción breve o "N/A")
 - Desde cuándo: (fecha o "N/A")
-- Acción requerida: (qué debe hacer el contribuyente o "Ninguna")
+- Acción requerida: (descripción breve, SOLO si es obligatoria y su incumplimiento trae consecuencia negativa concreta —multa, pérdida de plazo, sanción, etc. Si es opcional, informativa, o "puede si quiere", responder exactamente "Ninguna", sin ninguna aclaración adicional)
 
 ## Confianza
 alta / media / baja
@@ -75,7 +78,7 @@ alta / media / baja
   return { system, user };
 }
 
-function parseImpact(text: string, slug: string): Impact {
+export function parseImpact(text: string, slug: string): Impact {
   const aplicaMatch = /¿Aplica a mi caso\?:\s*(sí|no)/i.exec(text);
   if (!aplicaMatch) {
     throw new Error(
@@ -222,6 +225,7 @@ export async function analyze(
     impact.date = item.date;
     impact.url = item.url;
     impact.category = item.category;
+    impact.sourceFile = item.source_file;
 
     const savedTo = await appendToInterpretations(
       date,

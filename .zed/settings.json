@@ -1,0 +1,27 @@
+{
+  "languages": {
+    "TypeScript": {
+      "code_actions_on_format": {
+        "source.fixAll.eslint": false,
+        "source.fixAll.oxc": true
+      }
+    },
+    "TSX": {
+      "code_actions_on_format": {
+        "source.fixAll.eslint": false,
+        "source.fixAll.oxc": true
+      }
+    }
+  },
+  "lsp": {
+    "oxlint": {
+      "initialization_options": {
+        "settings": {
+          "disableNestedConfig": false,
+          "typeAware": true,
+          "run": "onType"
+        }
+      }
+    }
+  }
+}

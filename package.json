@@ -9,6 +9,8 @@
     "scrape": "oxnode scripts/scrape.ts",
     "classify": "oxnode scripts/classify.ts",
     "analyze": "oxnode scripts/analyze.ts",
+    "verify": "oxnode scripts/verify.ts",
+    "cleanup": "oxnode scripts/cleanup.ts",
     "calendario": "oxnode scripts/scrape_calendario.ts",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",

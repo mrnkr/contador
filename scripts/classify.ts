@@ -8,14 +8,18 @@ import {
   readJsonSafe,
   writeJson,
 } from './lib/fs-helpers.js';
+import { parseModelArg, resolveModel } from './lib/ollama-model.js';
+import { chatWithRetry } from './lib/ollama-retry.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const RAW_DIR = join(ROOT, 'data', 'raw');
 const CLASSIFIED_DIR = join(ROOT, 'data', 'classified');
 
 const ollama = new Ollama();
-const MODEL = 'gpt-oss:20b';
+const DEFAULT_MODEL = 'gpt-oss:20b';
+const MODEL = parseModelArg(process.argv) ?? DEFAULT_MODEL;
 const DRY_RUN = process.argv.includes('--dry-run');
+const MAX_ATTEMPTS = 3;
 
 export interface ClassificationResult {
   slug: string;
@@ -81,55 +85,38 @@ ${excerpt}`;
   return { system, user };
 }
 
-async function callOllama(system: string, user: string): Promise<string> {
-  if (DRY_RUN) {
-    return JSON.stringify({
-      category: 'irrelevante',
-      score: 0,
-      reasoning: 'dry-run',
-    });
-  }
-
-  const res = await ollama.chat({
-    model: MODEL,
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: user },
-    ],
-  });
-
-  return res.message.content;
-}
+const VALID_CATEGORIES: readonly string[] = [
+  'IVA',
+  'IRPF',
+  'BPS',
+  'vencimientos',
+  'irrelevante',
+];
 
 function parseClassifyResponse(
   text: string,
-  slug: string,
 ): Pick<ClassificationResult, 'category' | 'score' | 'reasoning'> {
-  try {
-    const parsed = JSON.parse(text.trim()) as {
-      category: string;
-      score: number;
-      reasoning: string;
-    };
-    if (
-      !['IVA', 'IRPF', 'BPS', 'vencimientos', 'irrelevante'].includes(
-        parsed.category,
-      )
-    ) {
-      throw new Error(`Categoría inválida: ${parsed.category}`);
-    }
-    return {
-      category: parsed.category as ClassificationResult['category'],
-      score: Number(parsed.score) || 0,
-      reasoning: parsed.reasoning || '',
-    };
-  } catch (err) {
-    console.warn(
-      `[classify] Error parseando respuesta para ${slug}: ${(err as Error).message}`,
+  const parsed = JSON.parse(text.trim()) as {
+    category: string;
+    score: number;
+    reasoning: string;
+  };
+  if (!VALID_CATEGORIES.includes(parsed.category)) {
+    throw new Error(
+      `Categoría inválida: "${parsed.category}". Debe ser exactamente una de: ${VALID_CATEGORIES.join(', ')} (un solo valor, sin combinar con "|").`,
     );
-    console.warn('[classify] Respuesta raw:', text);
-    return { category: 'irrelevante', score: 0, reasoning: 'parse_error' };
   }
+  return {
+    category: parsed.category as ClassificationResult['category'],
+    score: Number(parsed.score) || 0,
+    reasoning: parsed.reasoning || '',
+  };
+}
+
+function buildFallbackClassification(
+  reason: 'api_error' | 'parse_error',
+): Pick<ClassificationResult, 'category' | 'score' | 'reasoning'> {
+  return { category: 'irrelevante', score: 0, reasoning: reason };
 }
 
 export async function classify(
@@ -142,6 +129,10 @@ export async function classify(
     rawFilePaths = files
       .filter((f) => f.endsWith('.md'))
       .map((f) => join(RAW_DIR, f));
+  }
+
+  if (!DRY_RUN && rawFilePaths.length > 0) {
+    await resolveModel(ollama, MODEL);
   }
 
   const results: ClassificationResult[] = [];
@@ -174,18 +165,21 @@ export async function classify(
     console.log(`[classify] Clasificando: ${title.slice(0, 60)}`);
 
     const { system, user } = buildClassifyPrompt(title, excerpt);
-    let responseText: string;
-    try {
-      responseText = await callOllama(system, user);
-    } catch (err) {
-      console.warn(
-        `[classify] Error llamando a Ollama para ${filename}: ${(err as Error).message}`,
-      );
-      responseText =
-        '{"category":"irrelevante","score":0,"reasoning":"api_error"}';
-    }
-
-    const classification = parseClassifyResponse(responseText, filename);
+    const classification = DRY_RUN
+      ? { category: 'irrelevante' as const, score: 0, reasoning: 'dry-run' }
+      : await chatWithRetry(
+          ollama,
+          MODEL,
+          system,
+          user,
+          parseClassifyResponse,
+          buildFallbackClassification,
+          {
+            label: filename,
+            logPrefix: '[classify]',
+            maxAttempts: MAX_ATTEMPTS,
+          },
+        );
 
     const result: ClassificationResult = {
       slug: filename,

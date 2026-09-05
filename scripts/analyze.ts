@@ -4,6 +4,8 @@ import { join } from 'path';
 
 import type { ClassificationResult } from './classify.js';
 import { ensureDir, fileExists, readJsonSafe } from './lib/fs-helpers.js';
+import { parseModelArg, resolveModel } from './lib/ollama-model.js';
+import { chatWithRetry } from './lib/ollama-retry.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const PROFILE_FILE = join(ROOT, 'data', 'perfil_fiscal.md');
@@ -11,8 +13,10 @@ const INTERPRETATIONS_DIR = join(ROOT, 'data', 'interpretations');
 const CLASSIFIED_DIR = join(ROOT, 'data', 'classified');
 
 const ollama = new Ollama();
-const MODEL = 'gpt-oss:20b';
+const DEFAULT_MODEL = 'gpt-oss:20b';
+const MODEL = parseModelArg(process.argv) ?? DEFAULT_MODEL;
 const DRY_RUN = process.argv.includes('--dry-run');
+const MAX_ATTEMPTS = 3;
 
 export interface Impact {
   slug: string;
@@ -72,27 +76,64 @@ alta / media / baja
 }
 
 function parseImpact(text: string, slug: string): Impact {
-  const aplica =
-    /¿Aplica a mi caso\?:\s*(sí|no)/i.exec(text)?.[1]?.toLowerCase() ?? 'no';
+  const aplicaMatch = /¿Aplica a mi caso\?:\s*(sí|no)/i.exec(text);
+  if (!aplicaMatch) {
+    throw new Error(
+      'Falta o es inválido "¿Aplica a mi caso?" (debe ser exactamente "sí" o "no").',
+    );
+  }
+
+  const confianzaMatch = /## Confianza\s*\n\s*(alta|media|baja)/i.exec(text);
+  if (!confianzaMatch) {
+    throw new Error(
+      'Falta o es inválida la sección "## Confianza" (debe ser "alta", "media" o "baja").',
+    );
+  }
+
+  const resumenMatch = /## Resumen\s*\n\s*(.+)/i.exec(text);
+  if (!resumenMatch?.[1]?.trim()) {
+    throw new Error('Falta la sección "## Resumen".');
+  }
+
   const area = /Área:\s*(.+)/i.exec(text)?.[1]?.trim() ?? 'N/A';
   const queCambia = /Qué cambia:\s*(.+)/i.exec(text)?.[1]?.trim() ?? 'N/A';
   const desdeCuando = /Desde cuándo:\s*(.+)/i.exec(text)?.[1]?.trim() ?? 'N/A';
   const accion =
     /Acción requerida:\s*(.+)/i.exec(text)?.[1]?.trim() ?? 'Ninguna';
-  const confianza =
-    /## Confianza\s*\n\s*(alta|media|baja)/i.exec(text)?.[1]?.toLowerCase() ??
-    'baja';
-  const resumen = /## Resumen\s*\n\s*(.+)/i.exec(text)?.[1]?.trim() ?? '';
 
   return {
     slug,
-    aplica,
+    aplica: aplicaMatch[1].toLowerCase(),
     area,
     queCambia,
     desdeCuando,
     accion,
-    confianza,
-    resumen,
+    confianza: confianzaMatch[1].toLowerCase(),
+    resumen: resumenMatch[1].trim(),
+  };
+}
+
+function buildFallbackImpact(
+  slug: string,
+  reason: 'api_error' | 'parse_error',
+): { impact: Impact; analysisText: string } {
+  const analysisText =
+    reason === 'api_error'
+      ? '[ERROR DE OLLAMA]\n\nDocumento no pudo ser analizado.'
+      : '[ERROR DE PARSEO]\n\nLa respuesta del modelo no pudo interpretarse tras varios intentos.';
+
+  return {
+    analysisText,
+    impact: {
+      slug,
+      aplica: 'no',
+      area: 'N/A',
+      queCambia: 'N/A',
+      desdeCuando: 'N/A',
+      accion: 'Ninguna',
+      confianza: 'baja',
+      resumen: analysisText,
+    },
   };
 }
 
@@ -125,6 +166,10 @@ export async function analyze(
     return [];
   }
 
+  if (!DRY_RUN) {
+    await resolveModel(ollama, MODEL);
+  }
+
   let profile: string;
   try {
     profile = await readFile(PROFILE_FILE, 'utf-8');
@@ -152,28 +197,26 @@ export async function analyze(
     }
 
     let analysisText: string;
+    let impact: Impact;
     if (DRY_RUN) {
       analysisText = `## Impacto\n\n- ¿Aplica a mi caso?: no\n- Área: N/A\n- Qué cambia: N/A\n- Desde cuándo: N/A\n- Acción requerida: Ninguna\n\n## Confianza\nbaja\n\n## Resumen\n(dry-run)`;
+      impact = parseImpact(analysisText, item.slug);
     } else {
       const { system, user } = buildAnalyzePrompt(profile, docContent);
-      try {
-        const res = await ollama.chat({
-          model: MODEL,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: user },
-          ],
-        });
-        analysisText = res.message.content;
-      } catch (err) {
-        console.warn(
-          `[analyze] Error de Ollama para ${item.slug}: ${(err as Error).message}`,
-        );
-        analysisText = `[ERROR DE OLLAMA: ${(err as Error).message}]\n\nDocumento no pudo ser analizado.`;
-      }
+      ({ analysisText, impact } = await chatWithRetry(
+        ollama,
+        MODEL,
+        system,
+        user,
+        (text) => ({
+          analysisText: text,
+          impact: parseImpact(text, item.slug),
+        }),
+        (reason) => buildFallbackImpact(item.slug, reason),
+        { label: item.slug, logPrefix: '[analyze]', maxAttempts: MAX_ATTEMPTS },
+      ));
     }
 
-    const impact = parseImpact(analysisText, item.slug);
     impact.title = item.title;
     impact.source = item.source;
     impact.date = item.date;

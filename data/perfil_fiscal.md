@@ -18,7 +18,7 @@
 - **Estado:** Exento
 - **Motivo:** Rentas de fuente extranjera
 - **Categoría:** II (Rentas del trabajo independiente)
-- **Observaciones:** Ingresos provenientes de servicios prestados a no residentes con utilización económica en el exterior. Exento validado.
+- **Observaciones:** Exonerado IRPF por art. 27, lit K, Título 7 y art. 34 lit k, Decreto 148/007.
 
 ## BPS
 
@@ -34,12 +34,12 @@
 
 ## Resumen de Obligaciones Activas
 
-| Organismo | Obligación | Estado |
-|-----------|-----------|--------|
-| DGI | IVA | Exento |
-| DGI | IRPF Cat. II | Exento |
-| BPS | Aportes tipo 80 | Activo |
-| BPS | FONASA | Activo |
+| Organismo | Obligación      | Estado |
+| --------- | --------------- | ------ |
+| DGI       | IVA             | Exento |
+| DGI       | IRPF Cat. II    | Exento |
+| BPS       | Aportes tipo 80 | Activo |
+| BPS       | FONASA          | Activo |
 
 ## Palabras Clave de Alta Relevancia
 

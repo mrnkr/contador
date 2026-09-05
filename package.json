@@ -4,6 +4,7 @@
   "description": "Monitor de normativa fiscal uruguaya (DGI + BPS)",
   "type": "module",
   "scripts": {
+    "prepare": "lefthook install",
     "start": "oxnode scripts/run.ts",
     "scrape": "oxnode scripts/scrape.ts",
     "classify": "oxnode scripts/classify.ts",
@@ -25,9 +26,15 @@
     "@oxc-node/cli": "^0.1.0",
     "@types/node": "^24.10.1",
     "@types/turndown": "^5.0.5",
+    "lefthook": "^2.1.12",
     "oxfmt": "^0.66.0",
     "oxlint": "^1.81.0",
     "oxlint-tsgolint": "^7.0.2001",
     "typescript": "^6.0.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "lefthook"
+    ]
   }
 }

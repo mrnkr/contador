@@ -1,0 +1,10 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: '*.{js,jsx,ts,tsx}'
+      run: pnpm exec oxlint --type-aware {staged_files}
+    format:
+      glob: '*.{js,jsx,ts,tsx,json,md}'
+      run: pnpm exec oxfmt {staged_files}
+      stage_fixed: true

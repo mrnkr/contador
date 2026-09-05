@@ -2,32 +2,32 @@
   "name": "contador",
   "version": "1.0.0",
   "description": "Monitor de normativa fiscal uruguaya (DGI + BPS)",
+  "type": "module",
   "scripts": {
-    "start": "tsnd scripts/run.ts",
-    "scrape": "tsnd scripts/scrape.ts",
-    "classify": "tsnd scripts/classify.ts",
-    "analyze": "tsnd scripts/analyze.ts",
-    "calendario": "tsnd scripts/scrape_calendario.ts"
+    "start": "oxnode scripts/run.ts",
+    "scrape": "oxnode scripts/scrape.ts",
+    "classify": "oxnode scripts/classify.ts",
+    "analyze": "oxnode scripts/analyze.ts",
+    "calendario": "oxnode scripts/scrape_calendario.ts",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "axios": "^1.7.7",
-    "cheerio": "^1.0.0",
-    "ollama": "^0.5.0",
+    "axios": "^1.20.0",
+    "cheerio": "^1.2.0",
+    "ollama": "^0.6.3",
     "pdf-parse": "^2.4.5",
-    "turndown": "^7.2.0"
+    "turndown": "^7.2.4"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^22.0.0",
+    "@oxc-node/cli": "^0.1.0",
+    "@types/node": "^24.10.1",
     "@types/turndown": "^5.0.5",
-    "eslint": "^10.1.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
-    "eslint-plugin-simple-import-sort": "^12.1.1",
-    "globals": "^17.4.0",
-    "prettier": "^3.8.1",
-    "ts-node-dev": "^2.0.0",
-    "typescript": "^5.0.0",
-    "typescript-eslint": "^8.57.1"
+    "oxfmt": "^0.66.0",
+    "oxlint": "^1.81.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "typescript": "^6.0.3"
   }
 }

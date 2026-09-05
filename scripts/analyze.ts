@@ -2,10 +2,10 @@ import { appendFile, readdir, readFile } from 'fs/promises';
 import { Ollama } from 'ollama';
 import { join } from 'path';
 
-import type { ClassificationResult } from './classify';
-import { ensureDir, fileExists, readJsonSafe } from './lib/fs-helpers';
+import type { ClassificationResult } from './classify.js';
+import { ensureDir, fileExists, readJsonSafe } from './lib/fs-helpers.js';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 const PROFILE_FILE = join(ROOT, 'data', 'perfil_fiscal.md');
 const INTERPRETATIONS_DIR = join(ROOT, 'data', 'interpretations');
 const CLASSIFIED_DIR = join(ROOT, 'data', 'classified');
@@ -197,7 +197,7 @@ export async function analyze(
   return impacts;
 }
 
-if (require.main === module) {
+if (import.meta.filename === process.argv[1]) {
   (async () => {
     const files = await readdir(CLASSIFIED_DIR).catch(() => [] as string[]);
     const items = await Promise.all(

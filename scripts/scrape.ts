@@ -5,10 +5,10 @@ import { writeFile } from 'fs/promises';
 import { join } from 'path';
 import TurndownService from 'turndown';
 
-import { ensureDir, readJsonSafe, writeJson } from './lib/fs-helpers';
-import { slugify } from './lib/slugify';
+import { ensureDir, readJsonSafe, writeJson } from './lib/fs-helpers.js';
+import { slugify } from './lib/slugify.js';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 const RAW_DIR = join(ROOT, 'data', 'raw');
 const HASHES_FILE = join(ROOT, 'data', 'hashes.json');
 
@@ -275,7 +275,7 @@ export async function scrape(): Promise<{ newFiles: string[]; count: number }> {
   return { newFiles, count: newFiles.length };
 }
 
-if (require.main === module) {
+if (import.meta.filename === process.argv[1]) {
   scrape().catch((err) => {
     console.error(err);
     process.exit(1);

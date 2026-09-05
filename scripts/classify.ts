@@ -7,9 +7,9 @@ import {
   fileExists,
   readJsonSafe,
   writeJson,
-} from './lib/fs-helpers';
+} from './lib/fs-helpers.js';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 const RAW_DIR = join(ROOT, 'data', 'raw');
 const CLASSIFIED_DIR = join(ROOT, 'data', 'classified');
 
@@ -208,7 +208,7 @@ export async function classify(
   return results;
 }
 
-if (require.main === module) {
+if (import.meta.filename === process.argv[1]) {
   classify([]).catch((err) => {
     console.error(err);
     process.exit(1);

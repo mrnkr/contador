@@ -1,8 +1,10 @@
-import { analyze, Impact } from './analyze';
-import { classify } from './classify';
-import { getNextDueDates, isDueSoon, NextDueDates } from './parse_vencimientos';
-import { scrape } from './scrape';
-import { scrapeCalendar } from './scrape_calendario';
+import { analyze } from './analyze.js';
+import type { Impact } from './analyze.js';
+import { classify } from './classify.js';
+import { getNextDueDates, isDueSoon } from './parse_vencimientos.js';
+import type { NextDueDates } from './parse_vencimientos.js';
+import { scrape } from './scrape.js';
+import { scrapeCalendar } from './scrape_calendario.js';
 
 function shouldAlert(impact: Impact): boolean {
   return impact.aplica === 'sí' || impact.confianza !== 'baja';

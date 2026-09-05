@@ -3,9 +3,9 @@ import * as cheerio from 'cheerio';
 import { join } from 'path';
 import { PDFParse } from 'pdf-parse';
 
-import { ensureDir, writeJson } from './lib/fs-helpers';
+import { ensureDir, writeJson } from './lib/fs-helpers.js';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 const CALENDAR_DIR = join(ROOT, 'data', 'calendario');
 const CALENDAR_PAGE =
   'https://www.bps.gub.uy/9541/vencimientos-de-empresas.html';
@@ -253,7 +253,7 @@ export async function scrapeCalendar(): Promise<{
   return { bps, dgi };
 }
 
-if (require.main === module) {
+if (import.meta.filename === process.argv[1]) {
   scrapeCalendar().catch((err) => {
     console.error(err);
     process.exit(1);

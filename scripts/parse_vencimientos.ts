@@ -1,9 +1,9 @@
 import { join } from 'path';
 
-import { readJsonSafe } from './lib/fs-helpers';
-import type { BPSCalendar, DGICalendar } from './scrape_calendario';
+import { readJsonSafe } from './lib/fs-helpers.js';
+import type { BPSCalendar, DGICalendar } from './scrape_calendario.js';
 
-const ROOT = join(__dirname, '..');
+const ROOT = join(import.meta.dirname, '..');
 const CALENDAR_DIR = join(ROOT, 'data', 'calendario');
 
 export interface NextDueDates {
@@ -55,7 +55,7 @@ export function isDueSoon(dateStr: string | null, daysAhead = 3): boolean {
   return diffDays <= daysAhead;
 }
 
-if (require.main === module) {
+if (import.meta.filename === process.argv[1]) {
   getNextDueDates()
     .then((dates) => {
       console.log('Próximos vencimientos:');
